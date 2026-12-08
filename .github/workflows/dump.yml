@@ -28,19 +28,20 @@ jobs:
       - name: Dump
         run: |
           dll=$(find src -name Il2CppDumper.dll -path "*Release*" | head -1)
-          echo "$dll"
-          dotnet "$dll" ff/UnityFramework ff/global-metadata.dat out || true
-          ls -l out
-          test -s out/dump.cs
+          dotnet "$dll" --force-binary-search ff/UnityFramework ff/global-metadata.dat out || true
+          wc -c out/dump.cs || true
+          grep -c "class " out/dump.cs || true
+          head -40 out/dump.cs || true
       - name: Filtrar
         run: |
-          grep -n -E "^\s*(public|internal).*(class|struct|enum).*(Damage|Hit|Bullet|Weapon|Shoot)" out/dump.cs > out/tipos.txt || true
-          grep -n -i -B5 -E "damage|headshot|hitbox|bullet|weapon|shoot" out/dump.cs > out/filtro.txt || true
+          grep -n -i -E "(damage|hit|bullet|weapon|shoot)" out/dump.cs > out/filtro.txt || true
+          grep -n -E "(class|struct|enum) " out/dump.cs | head -3000 > out/tipos.txt || true
           wc -l out/tipos.txt out/filtro.txt
       - uses: actions/upload-artifact@v4
         with:
           name: dump
           path: |
+            out/dump.cs
             out/tipos.txt
             out/filtro.txt
             out/il2cpp.h

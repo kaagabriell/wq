@@ -28,22 +28,28 @@ jobs:
         run: |
           dotnet pub/Il2CppDumper.dll ff/UnityFramework ff/global-metadata.dat out || true
           wc -c out/dump.cs
-      - name: Desmontar
+      - name: Contexto
         run: |
-          python3 -m pip install --quiet capstone
-          cat > d.py <<'EOF'
+          {
+            echo "=== enum HitPart:"
+            grep -n -A18 "enum PlayerColliderChecker.HitPart" out/dump.cs
+            echo "=== BGMOAOCFPGM:"
+            grep -n "BGMOAOCFPGM" out/dump.cs | head -60
+            echo "=== TakeDamage curto:"
+            python3 -m pip install --quiet capstone
+            cat > d.py <<'EOF'
           import capstone
           d = open('ff/UnityFramework','rb').read()
           md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
-          for va in (0x6154AF8, 0x6154FF8, 0x6156B10):
+          for va in (0x56A8AB4,):
               print('=== %x' % va)
-              for i in md.disasm(d[va:va+0x340], va):
+              for i in md.disasm(d[va:va+0x300], va):
                   print('%x  %s %s' % (i.address, i.mnemonic, i.op_str))
           EOF
-          python3 d.py > out/dis.txt 2>&1
-          grep -n -A26 "enum EHGMCNBHNMD" out/dump.cs >> out/dis.txt
-          wc -c out/dis.txt
+            python3 d.py
+          } > out/ctx4.txt 2>&1 || true
+          wc -c out/ctx4.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: dis
-          path: out/dis.txt
+          name: ctx4
+          path: out/ctx4.txt

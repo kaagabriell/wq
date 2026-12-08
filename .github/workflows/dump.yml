@@ -24,7 +24,7 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/rabbanyhmm/Il2CppDumper-fix.git src
           cd src/Il2CppDumper
-          dotnet publish -c Release -o ../../pub
+          dotnet publish -c Release -f net8.0 -o ../../pub
           ls -l ../../pub | head
       - name: Dump
         run: |

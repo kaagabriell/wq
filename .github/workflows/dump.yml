@@ -29,10 +29,11 @@ jobs:
         run: |
           dll=$(find src -name Il2CppDumper.dll -path "*Release*" | head -1)
           echo "$dll"
-          dotnet "$dll" ff/UnityFramework ff/global-metadata.dat out
+          dotnet "$dll" ff/UnityFramework ff/global-metadata.dat out || true
+          ls -l out
+          test -s out/dump.cs
       - name: Filtrar
         run: |
-          ls -l out
           grep -n -E "^\s*(public|internal).*(class|struct|enum).*(Damage|Hit|Bullet|Weapon|Shoot)" out/dump.cs > out/tipos.txt || true
           grep -n -i -B5 -E "damage|headshot|hitbox|bullet|weapon|shoot" out/dump.cs > out/filtro.txt || true
           wc -l out/tipos.txt out/filtro.txt

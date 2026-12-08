@@ -30,14 +30,12 @@ jobs:
           wc -c out/dump.cs
       - name: Contexto
         run: |
-          grep -n -A16 "enum HitPart" out/dump.cs > out/ctx.txt || true
-          grep -n "EHITBODYPART" out/dump.cs >> out/ctx.txt || true
-          for t in 10818 299817 381997 1222085 1370160; do
-            echo "--- antes da linha $t:" >> out/ctx.txt
-            awk -v t=$t 'NR<=t && /class /{l=$0;n=NR} END{print n": "l}' out/dump.cs >> out/ctx.txt
-          done
-          cat out/ctx.txt
+          grep -n -A24 "enum HitPart" out/dump.cs > out/ctx2.txt || true
+          sed -n '10794,10834p' out/dump.cs >> out/ctx2.txt
+          sed -n '381960,382012p' out/dump.cs >> out/ctx2.txt
+          grep -n "class PIAEKELILCJ" out/dump.cs | head -5 >> out/ctx2.txt || true
+          cat out/ctx2.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ctx
-          path: out/ctx.txt
+          name: ctx2
+          path: out/ctx2.txt

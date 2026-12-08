@@ -1,51 +1,46 @@
-name: il2cpp-dump
+name: patch-hs
 on:
   workflow_dispatch:
 
 jobs:
-  dump:
+  patch:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - name: Baixar IPA
         run: curl -L --retry 10 -o ff.ipa "https://github.com/abrh7/cloud-sign-storage/releases/download/ea8aa4a4-972/signed_FREE_PANEL_SAFE.ipa"
-      - name: Extrair binario e metadata
+      - name: Extrair
         run: |
-          mkdir -p ff out
-          unzip -o -j ff.ipa "Payload/FreeFire.app/Frameworks/UnityFramework.framework/UnityFramework" -d ff
-          unzip -o -j ff.ipa "Payload/FreeFire.app/Data/Managed/Metadata/global-metadata.dat" -d ff
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: |
-            6.0.x
-            8.0.x
-      - name: Compilar dumper v31
+          mkdir w && cd w && unzip -q ../ff.ipa
+          ls Payload/FreeFire.app | head
+      - name: Patchar
         run: |
-          git clone --depth 1 https://github.com/rabbanyhmm/Il2CppDumper-fix.git src
-          cd src/Il2CppDumper
-          dotnet publish -c Release -f net8.0 -o ../../pub
-      - name: Dump
+          python3 - <<'EOF'
+          p = 'w/Payload/FreeFire.app/Frameworks/UnityFramework.framework/UnityFramework'
+          d = bytearray(open(p,'rb').read())
+          for off in (0x6154BBC, 0x6154BD0):
+              assert d[off:off+4] == bytes([0x68,0x06,0x00,0x51]), (hex(off), d[off:off+4].hex())
+              d[off:off+4] = bytes([0x08,0x00,0x80,0x52])
+          open(p,'wb').write(d)
+          print('ok')
+          EOF
+          rm -rf w/Payload/FreeFire.app/_CodeSignature
+          rm -rf w/Payload/FreeFire.app/Frameworks/UnityFramework.framework/_CodeSignature
+      - name: Verificar
         run: |
-          dotnet pub/Il2CppDumper.dll ff/UnityFramework ff/global-metadata.dat out || true
-          wc -c out/dump.cs
-      - name: Contexto
-        run: |
-          {
-            echo "=== enum EHGMCNBHNMD:"
-            grep -n -A30 "enum EHGMCNBHNMD" out/dump.cs
-            echo "=== GetPartByCollider:"
-            python3 -m pip install --quiet capstone
-            cat > d.py <<'EOF'
+          python3 -m pip install --quiet capstone
+          python3 - <<'EOF'
           import capstone
-          d = open('ff/UnityFramework','rb').read()
+          d = open('w/Payload/FreeFire.app/Frameworks/UnityFramework.framework/UnityFramework','rb').read()
           md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
-          for i in md.disasm(d[0x34E9784:0x34E9784+0x100], 0x34E9784):
+          for i in md.disasm(d[0x6154BB8:0x6154BC8], 0x6154BB8):
               print('%x  %s %s' % (i.address, i.mnemonic, i.op_str))
           EOF
-            python3 d.py
-          } > out/ctx5.txt 2>&1 || true
-          wc -c out/ctx5.txt
+      - name: Reempacotar
+        run: |
+          cd w && zip -q -r -y ../hs.ipa Payload
+          cd .. && ls -l hs.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: ctx5
-          path: out/ctx5.txt
+          name: hs
+          path: hs.ipa

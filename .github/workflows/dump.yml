@@ -24,12 +24,11 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/rabbanyhmm/Il2CppDumper-fix.git src
           cd src/Il2CppDumper
-          dotnet build -c Release
+          dotnet publish -c Release -o ../../pub
+          ls -l ../../pub | head
       - name: Dump
         run: |
-          dll=$(find src -name Il2CppDumper.dll -path "*Release*" | head -1)
-          echo "DLL: $dll"
-          dotnet "$dll" ff/UnityFramework ff/global-metadata.dat out || true
+          dotnet pub/Il2CppDumper.dll ff/UnityFramework ff/global-metadata.dat out || true
           wc -c out/dump.cs || true
           grep -c "class " out/dump.cs || true
           head -30 out/dump.cs || true

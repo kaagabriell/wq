@@ -31,25 +31,21 @@ jobs:
       - name: Contexto
         run: |
           {
-            echo "=== enum HitPart:"
-            grep -n -A18 "enum PlayerColliderChecker.HitPart" out/dump.cs
-            echo "=== BGMOAOCFPGM:"
-            grep -n "BGMOAOCFPGM" out/dump.cs | head -60
-            echo "=== TakeDamage curto:"
+            echo "=== enum EHGMCNBHNMD:"
+            grep -n -A30 "enum EHGMCNBHNMD" out/dump.cs
+            echo "=== GetPartByCollider:"
             python3 -m pip install --quiet capstone
             cat > d.py <<'EOF'
           import capstone
           d = open('ff/UnityFramework','rb').read()
           md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
-          for va in (0x56A8AB4,):
-              print('=== %x' % va)
-              for i in md.disasm(d[va:va+0x300], va):
-                  print('%x  %s %s' % (i.address, i.mnemonic, i.op_str))
+          for i in md.disasm(d[0x34E9784:0x34E9784+0x100], 0x34E9784):
+              print('%x  %s %s' % (i.address, i.mnemonic, i.op_str))
           EOF
             python3 d.py
-          } > out/ctx4.txt 2>&1 || true
-          wc -c out/ctx4.txt
+          } > out/ctx5.txt 2>&1 || true
+          wc -c out/ctx5.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ctx4
-          path: out/ctx4.txt
+          name: ctx5
+          path: out/ctx5.txt

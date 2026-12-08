@@ -25,22 +25,15 @@ jobs:
           git clone --depth 1 https://github.com/rabbanyhmm/Il2CppDumper-fix.git src
           cd src/Il2CppDumper
           dotnet publish -c Release -f net8.0 -o ../../pub
-          ls -l ../../pub | head
       - name: Dump
         run: |
           dotnet pub/Il2CppDumper.dll ff/UnityFramework ff/global-metadata.dat out || true
-          wc -c out/dump.cs || true
-          grep -c "class " out/dump.cs || true
-          head -30 out/dump.cs || true
-      - name: Filtrar
+          wc -c out/dump.cs
+      - name: Extrair alvos com RVA
         run: |
-          grep -n -i -E "(damage|hit|bullet|weapon|shoot)" out/dump.cs > out/filtro.txt || true
-          grep -n -E "(class|struct|enum) " out/dump.cs | head -3000 > out/tipos.txt || true
-          wc -l out/tipos.txt out/filtro.txt
+          grep -n -B10 -A3 -E "GetPartByCollider|TakeDamage\(|CalculateDamage|CalcDamage|GetDamage\(|HitDamageRatio|DamageRatioHead|GetHitPart" out/dump.cs > out/alvo.txt || true
+          wc -l out/alvo.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: dump
-          path: |
-            out/dump.cs
-            out/tipos.txt
-            out/filtro.txt
+          name: alvo
+          path: out/alvo.txt

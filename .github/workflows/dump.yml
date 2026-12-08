@@ -14,7 +14,6 @@ jobs:
           mkdir -p ff out
           unzip -o -j ff.ipa "Payload/FreeFire.app/Frameworks/UnityFramework.framework/UnityFramework" -d ff
           unzip -o -j ff.ipa "Payload/FreeFire.app/Data/Managed/Metadata/global-metadata.dat" -d ff
-          ls -l ff
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
@@ -29,11 +28,16 @@ jobs:
         run: |
           dotnet pub/Il2CppDumper.dll ff/UnityFramework ff/global-metadata.dat out || true
           wc -c out/dump.cs
-      - name: Extrair alvos com RVA
+      - name: Contexto
         run: |
-          grep -n -B10 -A3 -E "GetPartByCollider|TakeDamage\(|CalculateDamage|CalcDamage|GetDamage\(|HitDamageRatio|DamageRatioHead|GetHitPart" out/dump.cs > out/alvo.txt || true
-          wc -l out/alvo.txt
+          grep -n -A16 "enum HitPart" out/dump.cs > out/ctx.txt || true
+          grep -n "EHITBODYPART" out/dump.cs >> out/ctx.txt || true
+          for t in 10818 299817 381997 1222085 1370160; do
+            echo "--- antes da linha $t:" >> out/ctx.txt
+            awk -v t=$t 'NR<=t && /class /{l=$0;n=NR} END{print n": "l}' out/dump.cs >> out/ctx.txt
+          done
+          cat out/ctx.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: alvo
-          path: out/alvo.txt
+          name: ctx
+          path: out/ctx.txt

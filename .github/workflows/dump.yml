@@ -20,18 +20,19 @@ jobs:
           dotnet-version: |
             6.0.x
             8.0.x
-      - name: Compilar Il2CppDumper
+      - name: Compilar dumper v31
         run: |
-          git clone --depth 1 https://github.com/Perfare/Il2CppDumper.git src
+          git clone --depth 1 https://github.com/rabbanyhmm/Il2CppDumper-fix.git src
           cd src/Il2CppDumper
           dotnet build -c Release
       - name: Dump
         run: |
           dll=$(find src -name Il2CppDumper.dll -path "*Release*" | head -1)
-          dotnet "$dll" --force-binary-search ff/UnityFramework ff/global-metadata.dat out || true
+          echo "DLL: $dll"
+          dotnet "$dll" ff/UnityFramework ff/global-metadata.dat out || true
           wc -c out/dump.cs || true
           grep -c "class " out/dump.cs || true
-          head -40 out/dump.cs || true
+          head -30 out/dump.cs || true
       - name: Filtrar
         run: |
           grep -n -i -E "(damage|hit|bullet|weapon|shoot)" out/dump.cs > out/filtro.txt || true
@@ -44,4 +45,3 @@ jobs:
             out/dump.cs
             out/tipos.txt
             out/filtro.txt
-            out/il2cpp.h

@@ -17,16 +17,17 @@ jobs:
           ls -l ff
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
-      - name: Baixar Il2CppDumper
+          dotnet-version: |
+            6.0.x
+            8.0.x
+      - name: Compilar Il2CppDumper
         run: |
-          url=$(curl -s https://api.github.com/repos/Perfare/Il2CppDumper/releases/latest | python3 -c "import sys,json;d=json.load(sys.stdin);print([a['browser_download_url'] for a in d['assets'] if 'net8' in a['name']][0])")
-          echo "$url"
-          curl -L -o d.zip "$url"
-          mkdir dumper && unzip -o d.zip -d dumper
+          git clone --depth 1 https://github.com/Perfare/Il2CppDumper.git src
+          cd src/Il2CppDumper
+          dotnet build -c Release
       - name: Dump
         run: |
-          dll=$(find dumper -name Il2CppDumper.dll | head -1)
+          dll=$(find src -name Il2CppDumper.dll -path "*Release*" | head -1)
           echo "$dll"
           dotnet "$dll" ff/UnityFramework ff/global-metadata.dat out
       - name: Filtrar
